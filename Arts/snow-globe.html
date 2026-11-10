@@ -1295,10 +1295,10 @@ function build3D(){
   const ZERO = new T.Matrix4().makeScale(0, 0, 0);
   const rnd = mulberry(123);
   TYPES.forEach((tp, ti) => {
-    const mat = new T.MeshPhongMaterial({ color: 0xffffff, side: tp.flat ? T.DoubleSide : T.FrontSide, shininess: tp.flat ? 18 : 30, specular: 0x222222, emissive: ti === 3 ? 0x1a1e26 : 0x1a1a1a });
+    const mat = new T.MeshPhongMaterial({ color: 0xffffff, side: tp.flat ? T.DoubleSide : T.FrontSide, shininess: tp.flat ? 18 : 30, specular: 0x222222, emissive: [0x5c3a46, 0x2c4a22, 0x5a2a16, 0x1a1e26][ti] });
     const mesh = new T.InstancedMesh(tp.geo, mat, N);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true;
+    mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;   // particles neither cast nor pick up shadows, so no dark specks while they fly
     const col = new T.Color();
     for (let i = 0; i < N; i++){ col.setHex(tp.colors[Math.floor(rnd() * tp.colors.length)]); mesh.setColorAt(i, col); mesh.setMatrixAt(i, ZERO); }
     mesh.instanceColor.needsUpdate = true;
