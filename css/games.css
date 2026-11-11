@@ -48,6 +48,12 @@
     color: var(--muted);
 }
 
+.GamesPage .Tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
 .GamesPage .Open {
     margin-left: auto;
     font-weight: 700;

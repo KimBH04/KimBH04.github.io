@@ -51,6 +51,12 @@
     color: var(--muted);
 }
 
+.ArtsPage .Tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
 .ArtsPage .Open {
     margin-left: auto;
     font-weight: 700;
@@ -64,6 +70,10 @@
 }
 
 /* 모델 페이지 */
+.ArtsPage > .Tags {
+    margin-bottom: 4px;
+}
+
 .ArtsPage .Back {
     display: inline-block;
     margin-bottom: 12px;

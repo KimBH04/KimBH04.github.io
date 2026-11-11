@@ -3,6 +3,12 @@ const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&
 // innerHTML 템플릿에 넣는 모든 값은 esc() 를 거친다.
 export const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ESCAPES[c]);
 
+// games.json / arts.json 의 선택 필드 "Tags": ["..."] → .tag 목록. 문자열이 아닌 값은 무시한다.
+export const tagList = tags => {
+    const list = Array.isArray(tags) ? tags.filter(tag => typeof tag === "string" && tag.trim()) : [];
+    return list.length ? `<span class="Tags">${list.map(tag => `<span class="tag">${esc(tag)}</span>`).join("")}</span>` : "";
+};
+
 export const postHref = slug => `/post/${encodeURIComponent(slug)}`;
 
 const pad2 = n => String(n).padStart(2, "0");

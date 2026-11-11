@@ -1,6 +1,6 @@
-import { esc } from "../util.js";
+import { esc, tagList } from "../util.js";
 
-/** games.json — [{ "Title", "Url", "Description"? }]. 파일만 고쳐도 목록이 바뀐다. */
+/** games.json — [{ "Title", "Url", "Description"?, "Tags"? }]. 파일만 고쳐도 목록이 바뀐다. */
 let loading = null;
 
 // 앱 시작 때 한 번 불러오고 이후에는 같은 결과를 쓴다 (app.js 가 미리 호출).
@@ -48,6 +48,7 @@ const row = game => `
         <a class="Row" href="${esc(game.Url)}" target="_blank" rel="noopener">
             <span class="Title">${esc(game.Title)}</span>
             ${game.Description?.trim() ? `<span class="Description">${esc(game.Description)}</span>` : ""}
+            ${tagList(game.Tags)}
             <span class="Open" aria-hidden="true">↗</span>
         </a>
     </li>`;

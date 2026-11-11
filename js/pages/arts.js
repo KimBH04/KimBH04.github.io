@@ -1,7 +1,7 @@
-import { esc } from "../util.js";
+import { esc, tagList } from "../util.js";
 
 /**
- * arts.json — [{ "Title", "Model" | "Page", "Description"? }].
+ * arts.json — [{ "Title", "Model" | "Page", "Description"?, "Tags"? }].
  * Model 은 Arts/ 안의 .fbx 경로 (예: "robot/robot.fbx") → three.js 뷰어로 보여 준다.
  * Page 는 Arts/ 안의 독립 .html 경로 (예: "snow-globe.html") → iframe 으로 띄운다.
  */
@@ -59,6 +59,7 @@ const row = art => `
         <a class="Row" href="${esc(artHref(art))}">
             <span class="Title">${esc(art.Title)}</span>
             ${art.Description?.trim() ? `<span class="Description">${esc(art.Description)}</span>` : ""}
+            ${tagList(art.Tags)}
             <span class="Open" aria-hidden="true">→</span>
         </a>
     </li>`;
@@ -71,6 +72,7 @@ function renderPage(root, art) {
             <a class="Back" href="/art">← arts</a>
             <h1>${esc(art.Title)}</h1>
             ${art.Description?.trim() ? `<p class="Description">${esc(art.Description)}</p>` : ""}
+            ${tagList(art.Tags)}
             <iframe class="Embed" src="${esc(fileUrl(art.Page))}" title="${esc(art.Title)}" allow="fullscreen"></iframe>
             <p class="Hint"><a href="${esc(fileUrl(art.Page))}" target="_blank" rel="noopener">새 탭에서 크게 보기 ↗</a></p>
         </section>`;
@@ -94,6 +96,7 @@ async function renderViewer(root, art, model) {
             <a class="Back" href="/art">← arts</a>
             <h1>${esc(art.Title)}</h1>
             ${art.Description?.trim() ? `<p class="Description">${esc(art.Description)}</p>` : ""}
+            ${tagList(art.Tags)}
             <div class="Viewer">
                 <div class="Canvas"></div>
                 <p class="Status" role="status">불러오는 중…</p>
