@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A personal blog (`KimBH04.github.io`) built as a plain HTML/CSS/JavaScript single-page app — no framework, no bundler, no npm. The site files live at the repo root (`index.html`, `css/`, `js/`, `Posts/`, `Arts/`, `games.json`, `arts.json`, `icon-192.png`); only those — listed in `SITE` in `serve.py` — are deployed. Posts are Markdown files rendered in the browser with [marked](https://marked.js.org/) (ES module from jsDelivr, pinned to `marked@18.0.14` in `js/posts.js`). There is no test suite.
+A personal blog (`KimBH04.github.io`) built as a plain HTML/CSS/JavaScript single-page app — no framework, no bundler, no npm. The site files live at the repo root (`index.html`, `css/`, `js/`, `Posts/`, `Arts/`, `Games/`, `games.json`, `arts.json`, `icon-192.png`); only those — listed in `SITE` in `serve.py` — are deployed. Posts are Markdown files rendered in the browser with [marked](https://marked.js.org/) (ES module from jsDelivr, pinned to `marked@18.0.14` in `js/posts.js`). There is no test suite.
 
 ## Commands
 
@@ -34,7 +34,7 @@ Deployment: pushing to `main` runs `.github/workflows/gh-pages.yml`, which runs 
   ```
 - **Adding a post**: drop the `.md` into `Posts/` — nothing to register (the index is generated).
 - **Writing a post**: `/write` (`js/pages/write.js`, not linked in the nav) — editor with markdown toolbar and Ctrl+B/I/E/K shortcuts (`js/editor.js`), live preview, and a download of `<title>.md` (filename-illegal chars stripped) with front matter prepended. Drafts autosave to `localStorage` key `blog-write-draft` as `{ Title, Tags, Body }`.
-- **Games tab**: `/game` lists `games.json` (`[{ "Title", "Url", "Description"? }]`, http(s) URLs only); shows nothing while loading. Links open in a new tab.
+- **Games tab**: `/game` lists `games.json` (`[{ "Title", "Url", "Description"? }]`, http(s) URLs only — relative URLs like `/Games/30days.html` resolve against the site; self-hosted games live in `Games/`); shows nothing while loading. Links open in a new tab.
 - **Arts tab**: `/art` lists `arts.json` (`[{ "Title", "Model", "Description"? }]`, `Model` = `.fbx` path inside `Arts/`, e.g. `"robot/robot.fbx"`; textures go next to it). `/art/<encodeURIComponent(Model)>` shows a three.js viewer (`js/viewer.js`: OrbitControls, camera fitted to the bounding box, FBX animation clips via a select). three.js (`three@0.170.0`) is mapped by the import map in `index.html` and only fetched when `js/viewer.js` is dynamically imported — never on blog pages. The viewer disposes itself when its canvas leaves the document (no router unmount hook).
 
 ## Design system

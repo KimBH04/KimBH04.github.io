@@ -1,5 +1,9 @@
 [
   {
+    "Title": "30데이즈",
+    "Url": "/Games/30days.html"
+  },
+  {
     "Title": "Danmaku",
     "Url": "https://kimbh04.github.io/Danmaku/",
     "Description": "Unity WebGL"
