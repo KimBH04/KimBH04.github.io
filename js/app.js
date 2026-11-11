@@ -96,6 +96,22 @@ window.addEventListener("popstate", () => render({ focus: true }));
 // Status bar
 document.getElementById("year").textContent = new Date().getFullYear();
 
+// 하단 AI 안내 문구: 브라우저 선호 언어 중 처음 지원되는 것으로 표시한다 (기본 한국어).
+const AI_NOTICE = {
+    ko: "이 블로그의 디자인과 구조는 AI를 활용하여 제작되었습니다.",
+    en: "The design and structure of this blog were created with the assistance of AI.",
+    zh: "本博客的设计和结构由 AI 辅助创建。",
+    ja: "このブログのデザインと構成は、AI の支援を受けて作成されました。",
+};
+{
+    const lang = (navigator.languages?.length ? navigator.languages : [navigator.language])
+        .map(tag => String(tag ?? "").toLowerCase().split("-")[0])
+        .find(code => code in AI_NOTICE) ?? "ko";
+    const notice = document.getElementById("ai-notice");
+    notice.textContent = AI_NOTICE[lang];
+    notice.lang = lang;
+}
+
 const clock = document.getElementById("clock");
 const tick = () => { clock.textContent = formatClock(new Date()); };
 tick();
