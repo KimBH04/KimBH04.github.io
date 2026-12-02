@@ -104,29 +104,47 @@ for(const k in SPR){const im=new Image();im.src=SPR[k];IMG[k]=im;}
 const SIL={};
 function silhouette(k){ if(SIL[k])return SIL[k]; const im=IMG[k]; const c=document.createElement('canvas'); c.width=im.width;c.height=im.height; const x=c.getContext('2d'); x.drawImage(im,0,0); x.globalCompositeOperation='source-in'; x.fillStyle=C.white; x.fillRect(0,0,c.width,c.height); return SIL[k]=c; }
 
-// ───────── 확정값 ─────────
+// ───────── 확정값 (기본 규칙) ─────────
 const HP_MAX=30, SLEEP_HEAL=20, INF_PER_DMG=0.05, NIGHT_ZOMBIE_P=0.10, STARVE_DMG=3, FOOD_INIT=4, MENTAL_INIT=20, RETURN_LIMIT=3, DAYS=30; // 사용자 변경: 60일 → 30일
 const WALK=7, RUN=11, PX=30;
 const ATK_RANGE=92*1.5, ATK_ARC=1.0; // 사용자 변경: 공격 사거리 1.5배 (92→138px), 좌우 1.0rad 부채꼴 // 1 속도 단위 = 30px/초
-// ───────── [임시] 시뮬레이터 값 ─────────
+// ───────── 확정값 (2026-12-02, 시뮬레이터 임시값을 그대로 확정) ─────────
 const IMM_INIT=10, IMM_GAIN={home:3,building:2,outside:1}, SLEEP_Q={home:1.0,building:0.8,outside:0.5};
 const INFECT_DMG=4, IMM_INF_REDUCE=0.5, MENTAL_MAX=50, NIGHT_NO_WATCH=0.5, COMP_HUNGER_LEAVE=2, COMP_MENTAL=2, COMP_MAX=3, COMP_DRIFT_P=0.01; // 사용자 변경: 동료 최대 3명, 함께한 날마다 이별 확률 +1%
 const RADIO_Z=0.7, FLARE_EV_MULT=2.0, FLARE_RESCUE=0.15, FLARE_DAYS=5, FLARE_FIND=1.1, RADIO_DUR=20, FOOD_MULT=1.2, REPAIR_COST=2, BLD_FOOD_MULT=1.2, FLARE_SHOP_MAX=2; // 사용자 변경: 건물 식량 ×1.5 → ×0.8 = ×1.2, 잡상인 신호탄 최대 2개
 const ZOMBIE_SPD_MAX=6; // 사용자 변경: 가장 빠른 좀비 속도 6
 const ZOMBIE_EVENTS=['문 두드리는 소리','바리케이드 붕괴','좀비 떼 이동'];
-const WEAPONS={'맨주먹':[2,null,0],'식칼':[5,15,1],'각목':[4,22,2],'골프채':[5,20,2],'쇠파이프':[6,40,3],'야구방망이':[6,30,3],'삽':[7,35,4],'정글도':[8,24,3],'쇠지렛대':[7,50,4],'소방도끼':[11,28,5]};
-const atkInterval=w=>0.5+0.12*WEAPONS[w][2];
+const WEAPONS={'맨주먹':[2,null,0],'식칼':[5,15,1],'각목':[4,22,2],'골프채':[5,20,2],'쇠파이프':[6,40,3],'야구방망이':[6,30,3],'삽':[7,35,4],'정글도':[8,24,3],'쇠지렛대':[7,50,4],'소방도끼':[11,28,5],'활':[5,26,2],'석궁':[9,18,3],'권총':[7,14,2],'산탄총':[12,10,4],'사냥총':[14,12,5]};
+// ───────── 원거리 무기 (2026-12-02 추가) ─────────
+// R 최대 사거리 · r0 이 거리까지는 공격력·명중률 그대로 · acc [r0 안 명중률, R 끝 명중률] · noise 한 발 소음(초, 짐 챙기기) · cd 공격 간격(초)
+// min 사거리 끝 공격력 배율 · sp 궤적 흔들림(좌우 최대 각도, 도) · v 탄속(px/초) · pel 산탄 알 수(공격력을 나눠 가짐)
+// 명중은 확률 판정이 아니라 궤적: 조준선에서 ±sp도 안으로 무작위로 틀어져 날아가고, 처음 닿는 좀비가 맞는다 (벽에 막힘)
+// 같은 각도라도 멀수록 옆으로 크게 벗어나므로 멀수록 덜 맞는다. 공격력은 날아간 거리 r0~R에서 100% → min 직선 감소
+// 탄약 없음: 쏠 때마다(빗나가도) 내구도 1 소모
+const RANGED={
+ '활':{R:500,r0:200,sp:7,min:0.5,noise:0.1,cd:0.8,v:1100},
+ '석궁':{R:580,r0:260,sp:5,min:0.5,noise:0.2,cd:1.4,v:1400},
+ '권총':{R:560,r0:180,sp:8,min:0.5,noise:2.0,cd:0.7,v:2200},
+ '산탄총':{R:380,r0:100,sp:12,min:0.25,noise:3.0,cd:1.3,v:2000,pel:6},
+ '사냥총':{R:800,r0:400,sp:3,min:0.5,noise:3.0,cd:1.8,v:2600}};
+const Z_HIT_R=24; // 좀비 몸통 판정 반지름(px)
+const AIM_SNAP=150; // 마우스에서 150px 넘게 떨어진 좀비는 조준 안 됨
+const isRanged=w=>!!RANGED[w];
+const atkInterval=w=>RANGED[w]?RANGED[w].cd:0.5+0.12*WEAPONS[w][2];
+// 거리 d에서 [공격력 배율, 예상 명중률(궤적 폭으로 계산한 참고값)]. 사거리 밖이면 null
+function rangedAt(w,d){const r=RANGED[w];if(d>r.R)return null;const k=Math.max(0,(d-r.r0)/(r.R-r.r0));return[1-(1-r.min)*k,Math.min(1,Z_HIT_R/(Math.max(1,d)*Math.tan(r.sp*Math.PI/180)))];}
+const weaponDesc=w=>RANGED[w]?`원거리 · 공격 ${WEAPONS[w][0]} · 내구 ${WEAPONS[w][1]} · 사거리 ${Math.round(RANGED[w].R/PX)}m (${Math.round(RANGED[w].r0/PX)}m 넘으면 약해짐)${RANGED[w].pel?` · 산탄 ${RANGED[w].pel}알로 퍼짐`:''}${RANGED[w].noise>=2?' · 시끄러움':''} · 쏠 때마다 내구 -1`:`공격 ${WEAPONS[w][0]} · 내구 ${WEAPONS[w][1]}`;
 const BUILDINGS={
- '남의 집':{size:1,z:[0,2],food:[0,2],junk:[1,3],wp:.25,pool:['식칼','골프채','각목'],sp:[['가족사진',.2]]},
+ '남의 집':{size:1,z:[0,2],food:[0,2],junk:[1,3],wp:.25,pool:['식칼','골프채','각목','활'],sp:[['가족사진',.2]]},
  '편의점':{size:2,z:[1,3],food:[2,4],junk:[0,2],wp:.05,pool:['각목'],sp:[]},
  '약국':{size:2,z:[1,3],food:[0,1],junk:[1,2],wp:.05,pool:['식칼'],sp:[['항생제',.5]]},
- '주유소':{size:2,z:[1,4],food:[1,2],junk:[2,4],wp:.3,pool:['쇠지렛대','쇠파이프'],sp:[['지도',.3],['라디오',.2],['신호탄',.15]]},
- '철물점':{size:2,z:[1,3],food:[0,1],junk:[3,6],wp:.7,pool:['삽','쇠지렛대','소방도끼','쇠파이프'],sp:[['신호탄',.1]]},
+ '주유소':{size:2,z:[1,4],food:[1,2],junk:[2,4],wp:.3,pool:['쇠지렛대','쇠파이프','사냥총'],sp:[['지도',.3],['라디오',.2],['신호탄',.15]]},
+ '철물점':{size:2,z:[1,3],food:[0,1],junk:[3,6],wp:.7,pool:['삽','쇠지렛대','소방도끼','쇠파이프','석궁'],sp:[['신호탄',.1]]},
  '아파트':{size:3,z:[2,6],food:[1,5],junk:[2,5],wp:.35,pool:['식칼','골프채','야구방망이','각목'],sp:[['가족사진',.3],['라디오',.25]]},
- '학교':{size:3,z:[3,7],food:[1,4],junk:[2,4],wp:.4,pool:['야구방망이','골프채'],sp:[['아이 그림',.3]]},
- '경찰서':{size:4,z:[4,8],food:[1,3],junk:[1,3],wp:.8,pool:['쇠지렛대','정글도','소방도끼'],sp:[['라디오',.4],['신호탄',.3]]},
+ '학교':{size:3,z:[3,7],food:[1,4],junk:[2,4],wp:.4,pool:['야구방망이','골프채','활'],sp:[['아이 그림',.3]]},
+ '경찰서':{size:4,z:[4,8],food:[1,3],junk:[1,3],wp:.8,pool:['쇠지렛대','정글도','소방도끼','권총','권총','산탄총'],sp:[['라디오',.4],['신호탄',.3]]},
  '병원':{size:4,z:[5,10],food:[1,3],junk:[2,4],wp:.2,pool:['식칼'],sp:[['항생제',.8],['백신 연구노트',.08]]},
- '대형마트':{size:5,z:[5,12],food:[4,10],junk:[3,7],wp:.5,pool:['삽','야구방망이','골프채','식칼'],sp:[]},
+ '대형마트':{size:5,z:[5,12],food:[4,10],junk:[3,7],wp:.5,pool:['삽','야구방망이','골프채','식칼','석궁','활'],sp:[]},
  '은행':{size:4,z:[3,7],food:[0,1],junk:[1,3],wp:.1,pool:['쇠지렛대'],sp:[['금괴',.4]]},
 };
 const B_WEIGHT={'남의 집':18,'편의점':14,'약국':8,'주유소':8,'철물점':6,'아파트':14,'학교':8,'경찰서':5,'병원':5,'대형마트':6,'은행':5};
@@ -172,11 +190,25 @@ function newGame(){
      stats:{kills:0,dmg:0,loots:0,starve:0,infections:0,joined:0}};
 }
 const mentalMult=()=>1+(G.mental-MENTAL_MAX/2)/125; // 정신력 0~50 → 공격·속도 ×0.8~1.2 (25 기준)
-function addM(d){G.mental=Math.max(0,Math.min(MENTAL_MAX,G.mental+d));}
+// ───────── 동료 개성 ─────────
+const PERK={mentalSoft:{biscuit:0.8,luna:0.5},elenaInf:0.8,viktorKeep:0.5,miaGift:['항생제','라디오','신호탄']};
+const PERK_TEXT={mia:'처음 만날 때 아이템 하나를 준다',viktor:'공격할 때 50% 확률로 무기 내구도가 닳지 않는다',elena:'감염 확률 ×0.8 (20% 감소)',felix:'불침번을 선 다음 날에도 짐 챙기기를 돕는다',biscuit:'정신력 감소 ×0.8 (20% 감소)',marco:'식량을 1.2배 먹지만, 먹은 밤마다 정신력 +10',luna:'정신력 감소 ×0.5 (50% 감소) · 짐 챙기기 중엔 좀비를 공격하지 않는다'};
+const hasComp=id=>G.comps.some(c=>c.id===id);
+const mentalSoft=()=>G.comps.reduce((m,c)=>m*(PERK.mentalSoft[c.id]||1),1);
+function addM(d){
+  if(d<0){const m=mentalSoft();if(m<1){const nd=r1(d*m);(G._soft=G._soft||[]).push([d,nd]);d=nd;}}
+  G.mental=r1(Math.max(0,Math.min(MENTAL_MAX,G.mental+d)));}
+// 펠릭스: 불침번 다음 날에도 짐 챙기기에선 피곤하지 않음
+const compTired=c=>!!c.tired&&!(c.id==='felix'&&RT&&RT.mode==='loot');
+// 빅토르: 공격 1회의 내구도 소모 여부
+const durUse=()=>hasComp('viktor')&&rnd()<PERK.viktorKeep?0:1;
 const humans=()=>G.comps.filter(c=>!CDEF[c.id].animal);
 // 식량 배급: 동료 n명이면 사람 1인당 1-0.1n(최소 0.5), 동물 1마리당 0.5-0.1n(최소 0.1). n은 동물 포함
 const ration=(animal,n=G.comps.length)=>r1(animal?Math.max(0.1,0.5-0.1*n):Math.max(0.5,1-0.1*n));
-const needFoodFor=list=>r1(ration(false,list.length)+list.reduce((s,c)=>s+ration(CDEF[c.id].animal,list.length),0));
+// 마르코: 식량 소비 ×1.2, 대신 먹은 밤 정신력 +10
+const MARCO_FOOD=1.2, MARCO_MENTAL=10;
+const compRation=(c,n=G.comps.length)=>r1(ration(CDEF[c.id].animal,n)*(c.id==='marco'?MARCO_FOOD:1));
+const needFoodFor=list=>r1(ration(false,list.length)+list.reduce((s,c)=>s+compRation(c,list.length),0));
 const needFood=()=>needFoodFor(G.comps);
 function gainFood(x){x=r1(x*FOOD_MULT);G.food=r1(G.food+x);return x;}
 function addItem(it){
@@ -190,7 +222,7 @@ function setWeapon(w){G.weapon=w;if(w==='맨주먹'){G.dur=G.maxdur=G.basedur=nu
 function canRepair(){return G.weapon!=='맨주먹'&&G.junk>=REPAIR_COST&&Math.floor(G.maxdur/2)>G.basedur/10;}
 function doRepair(){G.junk-=REPAIR_COST;G.maxdur=Math.floor(G.maxdur/2);G.dur=G.maxdur;}
 function afterCombatDamage(dmg){
-  if(dmg>0){const p=Math.min(1,dmg*INF_PER_DMG*(1-IMM_INF_REDUCE*G.imm/100));G.infectP=Math.max(G.infectP,p);addM(-1);}
+  if(dmg>0){const p=Math.min(1,dmg*INF_PER_DMG*(1-IMM_INF_REDUCE*G.imm/100)*(hasComp('elena')?PERK.elenaInf:1));G.infectP=Math.max(G.infectP,p);addM(-1);}
 }
 function save(){try{localStorage.setItem('zg60_save',JSON.stringify({G,rngState}));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem('zg60_save'));if(s&&s.G&&!s.G.end){G=s.G;rngState=s.rngState;return true;}}catch(e){}return false;}
@@ -216,7 +248,9 @@ const locked=el=>el.classList.contains('wait');
 function show(o){
   // o: {title, html, choices:[{t,sub,on,dis}], art:{...}}
   const t=o.title||''; $('ttl').innerHTML=t?`<span class="cap">${esc(t[0])}</span>${esc(t.slice(1))}`:'';
-  $('body').innerHTML=o.html||''; $('body').scrollTop=0;
+  let softNote='';
+  if(G&&G._soft&&G._soft.length){const a=r1(G._soft.reduce((s,x)=>s+x[0],0)),b=r1(G._soft.reduce((s,x)=>s+x[1],0));const who=G.comps.filter(c=>PERK.mentalSoft[c.id]).map(c=>CDEF[c.id].name).join('·')||'동물 동료';softNote=`<p style="color:var(--olive)">${who} 덕에 정신력 감소가 줄었다 (${a} → ${b}).</p>`;G._soft=[];}
+  $('body').innerHTML=(o.html||'')+softNote; $('body').scrollTop=0;
   const cc=$('choices'); cc.innerHTML='';
   (o.choices||[]).forEach((c,i)=>{const b=document.createElement('button');b.className='ch';b.id='ch'+i;
     b.innerHTML=`<span><span class="k">${i+1}</span> ${esc(c.t)}</span>${c.sub?`<span class="sub">${esc(c.sub)}</span>`:''}`;
@@ -255,7 +289,7 @@ function renderHud(){
     <div class="grid2">
       <div class="stat"><img src="${SPR.i_food}" alt="">식량 ${G.food.toFixed(1)} <span style="color:var(--olive);font-size:18px">(하루 ${needFood()})</span></div>
       <div class="stat"><img src="${SPR.i_junk}" alt="">잡동사니 ${G.junk}</div>
-      <div class="stat"><img src="${SPR.i_repair}" alt="">${esc(w)}${wd} · 공격 ${WEAPONS[w][0]}</div>
+      <div class="stat"><img src="${SPR.i_repair}" alt="">${esc(w)}${wd} · ${isRanged(w)?'원거리 ':''}공격 ${WEAPONS[w][0]}</div>
     </div>
     <div class="items">${items||'<span style="color:var(--olive)">아이템 없음</span>'}</div>
   </div>
@@ -359,6 +393,8 @@ function startDay(){
 }
 function pickEvent(){
   if(G.forceEvent){const e=G.forceEvent;G.forceEvent=null;return e;}
+  // 텃밭에 씨감자를 남겼으면 그날(집에 없으면 돌아온 첫날) 다시 수확
+  if(G.forceEventDay&&G.day>=G.forceEventDay&&G.loc==='home'){G.forceEventDay=null;return '텃밭 수확';}
   const home=G.loc==='home', flare=G.flareDay&&G.day-G.flareDay<FLARE_DAYS;
   const pool=[];
   for(const[k,v]of Object.entries(EVENTS)){
@@ -395,7 +431,7 @@ function nightStart(){
   const log=[];
   // 굶주림 먼저
   {const me=ration(false);if(G.food>=me){G.food=r1(G.food-me);G.starved=false;log.push(`저녁으로 식량 ${me}개를 먹었다.`);}else{G.starved=true;}}
-  for(const c of G.comps){const f=ration(CDEF[c.id].animal);if(G.food>=f){G.food=r1(G.food-f);c.hunger=0;}else{c.hunger++;log.push(`<span class="bad">${CDEF[c.id].name}에게 줄 식량이 없다 (${c.hunger}일째).</span>`);}}
+  for(const c of G.comps){const f=compRation(c);if(G.food>=f){G.food=r1(G.food-f);c.hunger=0;if(c.id==='marco'){addM(MARCO_MENTAL);log.push(`마르코가 맛있게 먹으며 농담을 던진다. 다 같이 웃었다. 정신력 +${MARCO_MENTAL}`);}}else{c.hunger++;log.push(`<span class="bad">${CDEF[c.id].name}에게 줄 식량이 없다 (${c.hunger}일째).</span>`);}}
   if(G.starved){G.hp-=STARVE_DMG;addM(-5);G.stats.starve++;log.push(`<span class="bad">먹을 것이 없다. 굶주림으로 체력 -${STARVE_DMG}, 정신력 -5. 오늘 밤 잠으로 회복되지 않는다.</span>`);if(G.hp<=0){G.end='아사';return ending();}}
   if(G.infectP>0){
     const p=G.infectP;G.infectP=0;
@@ -417,7 +453,7 @@ function nightChoose(log){
   const chooseWatch=(pl)=>{
     selPlace=pl;
     const ch=[{t:'불침번 없이 잔다',sub:'밤 좀비가 오면 잠을 설친다',on:()=>sleep(pl,null)}];
-    watchers.forEach(c=>ch.push({t:`${CDEF[c.id].name}에게 불침번을 맡긴다`,sub:'내일 그 동료는 피곤해 짐 챙기기를 돕지 못한다',on:()=>sleep(pl,c)}));
+    watchers.forEach(c=>ch.push({t:`${CDEF[c.id].name}에게 불침번을 맡긴다`,sub:c.id==='felix'?'펠릭스는 내일도 짐 챙기기를 돕는다':'내일 그 동료는 피곤해 짐 챙기기를 돕지 못한다',on:()=>sleep(pl,c)}));
     show({title:'불침번',html:`<div class="log">${H(log)}</div><p>밤에는 좀비가 둔하지만, 가끔(10%) 찾아온다.</p>`,art:{home:pl==='home',building:pl==='building'?2:null,sprites:G.comps.slice(0,3).map(c=>({k:c.id+'_b',h:CDEF[c.id].animal?200:320}))},choices:ch});
   };
   choosePlace();
@@ -446,18 +482,20 @@ const EV={
  '동료 조우'(){
   const pool=COMP_DEFS.filter(c=>!G.met.includes(c.id)); const d=pick(pool); G.met.push(d.id);
   const art={sprites:[{k:d.id+'_f',h:d.animal?260:(d.child?330:400)}]};
-  show({title:`${jo(d.name,'을','를')} 만났다`,html:H([d.line,`함께 가면 하루 식량이 ${needFood()}개에서 ${needFoodFor([...G.comps,{id:d.id}])}개가 된다. ${d.animal?'동물 동료는 짐 챙기기 중 좀비를 문다.':'사람 동료는 짐 챙기기 중 물건을 줍고 좀비를 공격한다.'}`]),art,choices:[
+  let gift='';
+  if(d.id==='mia'){const pool=PERK.miaGift.filter(it=>!(it==='라디오'&&hasItem('라디오')));const it=pick(pool);addItem(it);gift=`<span class="good">미아가 배낭에서 ${jo(it,'을','를')} 꺼내 건넨다. "인사 대신이야." ${it} 획득</span>`;}
+  show({title:`${jo(d.name,'을','를')} 만났다`,html:H([d.line,gift,PERK_TEXT[d.id]?`<span style="color:var(--olive)">특징: ${PERK_TEXT[d.id]}</span>`:'',`함께 가면 하루 식량이 ${needFood()}개에서 ${needFoodFor([...G.comps,{id:d.id}])}개가 된다. ${d.animal?'동물 동료는 짐 챙기기 중 좀비를 문다.':'사람 동료는 짐 챙기기 중 물건을 줍고 좀비를 공격한다.'}`]),art,choices:[
    {t:'함께 가자',sub:'정신력 +6',on:()=>{G.comps.push({id:d.id,hunger:0,since:G.day});G.stats.joined++;addM(6);result('동행',[`${d.name}이(가) 합류했다. 정신력 +6`],art);}},
    {t:'미안, 혼자 갈게',sub:'정신력 -2',on:()=>{addM(-2);result('거절',[`${d.name}은(는) 고개를 끄덕이고 반대편으로 걸어갔다. 정신력 -2`],art);}}]});
  },
  '잡상인'(){
   const offerFlare=(G.flareBought||0)<FLARE_SHOP_MAX&&rnd()<0.35*FLARE_FIND, offerRadio=!hasItem('라디오')&&rnd()<0.6;
-  const wpn=pick(['각목','골프채','식칼']);
+  const wpn=pick(['각목','골프채','식칼','활']);
   const art={sprites:[{k:'marco_f',h:360,x:300,raw:true}],icons:[]};
   const menu=()=>{
    const ch=[
     {t:'잡동사니 2 → 식량',sub:`식량 +${r1(1*FOOD_MULT)}`,dis:G.junk<2,on:()=>{G.junk-=2;gainFood(1);menu();}},
-    {t:`잡동사니 3 → ${wpn}`,sub:`공격 ${WEAPONS[wpn][0]} · 내구 ${WEAPONS[wpn][1]}`,dis:G.junk<3,on:()=>{G.junk-=3;setWeapon(wpn);menu();}},
+    {t:`잡동사니 3 → ${wpn}`,sub:weaponDesc(wpn),dis:G.junk<3,on:()=>{G.junk-=3;setWeapon(wpn);menu();}},
    ];
    if(offerRadio&&!hasItem('라디오'))ch.push({t:'잡동사니 4 → 라디오',sub:`짐 챙기기 좀비 ×0.7 · 내구 ${RADIO_DUR}일`,dis:G.junk<4,on:()=>{G.junk-=4;addItem('라디오');menu();}});
    if(offerFlare&&(G.flareBought||0)<FLARE_SHOP_MAX)ch.push({t:'식량 2 → 신호탄',sub:`쏜 다음 날 ${FLARE_RESCUE*100}% 구조 · 잡상인 구매 ${G.flareBought||0}/${FLARE_SHOP_MAX}`,dis:G.food<2,on:()=>{G.food=r1(G.food-2);G.flareBought=(G.flareBought||0)+1;addItem('신호탄');menu();}});
@@ -594,7 +632,7 @@ function moveEnt(e,dx,dy){if(!blocked(e.x+dx,e.y,e.r))e.x+=dx;if(!blocked(e.x,e.
 function rtStart(cfg,cb){
   const loot=cfg.mode==='loot'; const B=loot?BUILDINGS[cfg.bname]:null; const s=loot?B.size:1;
   const cols=loot?[2,2,3,3,4][s-1]:1, rows=loot?[1,2,2,3,3][s-1]:1, RW=loot?560:1000, RH=loot?420:640, T=18;
-  Object.assign(RT,{on:true,paused:false,cfg,cb,mode:cfg.mode,cols,rows,RW,RH,W:cols*RW,H:rows*RH,walls:[],furn:[],doors:[],zs:[],fx:[],pops:[],T:0,elapsed:0,noise:0,dmg:0,kills:0,spawned:0,got:[],food:0,junk:0,last:performance.now(),stam:5,restT:0,atkCd:0,wantAtk:false,mouse:null,face:'f',flip:false,moving:false,hurtT:0,searchT:0,searching:null,noiseFx:[],endT:0,exitAsked:false,swing:null,near:null});
+  Object.assign(RT,{on:true,paused:false,cfg,cb,mode:cfg.mode,cols,rows,RW,RH,W:cols*RW,H:rows*RH,walls:[],furn:[],doors:[],zs:[],fx:[],pops:[],T:0,elapsed:0,noise:0,dmg:0,kills:0,spawned:0,got:[],food:0,junk:0,last:performance.now(),stam:5,restT:0,atkCd:0,wantAtk:false,mouse:null,face:'f',flip:false,moving:false,hurtT:0,searchT:0,searching:null,noiseFx:[],endT:0,exitAsked:false,swing:null,shots:[],aimZ:null,near:null});
   // 벽: 가로
   for(let r=0;r<=rows;r++)for(let c=0;c<cols;c++){const x0=c*RW,y=r*RH; if(r>0&&r<rows){RT.walls.push({x:x0,y:y-T/2,w:RW/2-70,h:T},{x:x0+RW/2+70,y:y-T/2,w:RW/2-70,h:T});RT.doors.push({x:x0+RW/2,y,v:false});}else RT.walls.push({x:x0,y:y-T/2,w:RW,h:T});}
   for(let c=0;c<=cols;c++)for(let r=0;r<rows;r++){const y0=r*RH,x=c*RW; if(c>0&&c<cols){RT.walls.push({x:x-T/2,y:y0,w:T,h:RH/2-70},{x:x-T/2,y:y0+RH/2+70,w:T,h:RH/2-70});RT.doors.push({x,y:y0+RH/2,v:true});}else RT.walls.push({x:x-T/2,y:y0,w:T,h:RH});}
@@ -714,6 +752,13 @@ function zTarget(z){
   if(Math.hypot(z.x-ax.x,z.y-ax.y)>30&&(d.dx?Math.abs(z.y-d.y)>40:Math.abs(z.x-d.x)>40))return ax;
   return d;
 }
+function wallLOS(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,d=Math.hypot(dx,dy),n=Math.ceil(d/10);for(let i=1;i<n;i++){const t=i/n,x=x0+dx*t,y=y0+dy*t;for(const w of RT.walls)if(x>w.x&&x<w.x+w.w&&y>w.y&&y<w.y+w.h)return false;}return true;}
+function rangedTarget(){
+  if(!RT.mouse||!RT.cam)return null;const p=RT.p,R=RANGED[G.weapon].R,mx=RT.mouse.x+RT.cam.x,my=RT.mouse.y+RT.cam.y;
+  let best=null,bd=AIM_SNAP;
+  for(const z of RT.zs){if(z.dead||z.born<0.6)continue;const dm=Math.min(Math.hypot(z.x-mx,z.y-50-my),Math.hypot(z.x-mx,z.y-my)); // 몸통·발 중 가까운 쪽
+    if(dm>bd)continue;if(Math.hypot(z.x-p.x,z.y-p.y)>R)continue;if(!wallLOS(p.x,p.y,z.x,z.y))continue;best=z;bd=dm;}
+  return best;}
 function addNoise(sec,x,y){RT.noise+=sec;RT.noiseFx.push({x,y,t:0});}
 function rtLoop(now){
   if(!RT.on)return;
@@ -736,17 +781,39 @@ function rtUpdate(dt){
   RT.moving=!!mv;
   // 공격
   RT.atkCd-=dt;
-  if(RT.wantAtk&&RT.atkCd<=0){
+  // 원거리: 마우스에서 가장 가까운 좀비를 자동 조준 (마우스에서 AIM_SNAP 이내 · 사거리 안 · 벽에 가리지 않은 것만)
+  RT.aimZ=isRanged(G.weapon)?rangedTarget():null;
+  if(RT.wantAtk&&RT.atkCd<=0&&isRanged(G.weapon)){
+    const z=RT.aimZ;
+    if(z){RT.atkCd=atkInterval(G.weapon);
+            const ang=Math.atan2(z.y-45-(p.y-50),z.x-p.x),dx=Math.cos(ang),dy=Math.sin(ang);if(Math.abs(dx)>Math.abs(dy)){RT.face='s';RT.flip=dx<0;}else RT.face=dy<0?'b':'f';
+      const r=RANGED[G.weapon],n=r.pel||1,per=WEAPONS[G.weapon][0]*mm*(weaponBroken()?0.5:1)/n;
+      for(let i=0;i<n;i++){const a=ang+(rnd()*2-1)*r.sp*Math.PI/180;RT.shots.push({x:p.x,y:p.y-50,ox:p.x,oy:p.y-50,vx:Math.cos(a)*r.v,vy:Math.sin(a)*r.v,dmg:per,w:G.weapon,hit:false});}
+      if(RT.mode==='loot')addNoise(r.noise,p.x,p.y);
+      // 탄약 대신 내구도: 빗나가도 한 발마다 1 (빅토르가 있으면 50% 확률로 안 닳음)
+      if(G.dur>0&&durUse()){G.dur--;if(G.dur<=0)weaponBroke();}
+    }
+  }
+  else if(RT.wantAtk&&RT.atkCd<=0){
     RT.atkCd=atkInterval(G.weapon);
     const ang=aimAng(); if(RT.mouse){const dx=Math.cos(ang),dy=Math.sin(ang);if(Math.abs(dx)>Math.abs(dy)){RT.face='s';RT.flip=dx<0;}else RT.face=dy<0?'b':'f';}
     RT.swing={ang,t:0};
     let hit=false;const dmg=WEAPONS[G.weapon][0]*mm*(weaponBroken()?0.5:1);
     for(const z of RT.zs){if(z.dead||z.born<0.6)continue;const dx=z.x-p.x,dy=z.y-p.y,d=Math.hypot(dx,dy);if(d>ATK_RANGE)continue;let da=Math.abs(Math.atan2(dy,dx)-ang);if(da>Math.PI)da=2*Math.PI-da;if(da>ATK_ARC&&d>30)continue;
       z.hp-=dmg;hit=true;RT.fx.push({k:'x_burst',x:z.x,y:z.y-50,t:0,life:.12,s:46});if(z.hp<=0)killZ(z);}
-    if(hit){if(RT.mode==='loot')addNoise(0.3,p.x,p.y); if(G.weapon!=='맨주먹'&&G.dur>0){G.dur--; if(G.dur<=0)weaponBroke();}}
+    if(hit){if(RT.mode==='loot')addNoise(0.3,p.x,p.y); if(G.weapon!=='맨주먹'&&G.dur>0&&durUse()){G.dur--; if(G.dur<=0)weaponBroke();}}
   }
   RT.wantAtk=false;
   if(RT.swing){RT.swing.t+=dt;if(RT.swing.t>0.15)RT.swing=null;}
+  // 날아가는 탄: 처음 닿는 좀비에 맞고 사라짐. 벽·사거리 끝에서 사라짐
+  for(const b of RT.shots){if(b.done)continue;const steps=Math.ceil(Math.hypot(b.vx,b.vy)*dt/8);
+    for(let k=0;k<steps&&!b.done;k++){b.x+=b.vx*dt/steps;b.y+=b.vy*dt/steps;const fl=Math.hypot(b.x-b.ox,b.y-b.oy),r=RANGED[b.w];
+      if(fl>r.R){b.done=true;break;}
+      if(RT.walls.some(w=>b.x>w.x&&b.x<w.x+w.w&&b.y>w.y&&b.y<w.y+w.h)){b.done=true;break;}
+      for(const z of RT.zs){if(z.dead||z.born<0.6)continue;if(Math.hypot(z.x-b.x,z.y-45-b.y)>Z_HIT_R)continue;
+        const k2=Math.max(0,(fl-r.r0)/(r.R-r.r0)),dmg=b.dmg*(1-(1-r.min)*k2);z.hp-=dmg;b.done=true;b.hit=true;
+        RT.fx.push({k:'x_burst',x:z.x,y:z.y-50,t:0,life:.12,s:r.pel?26:40});RT.pops.push({x:z.x,y:z.y-110,t:0,txt:'-'+dmg.toFixed(1),col:C.ink});if(z.hp<=0)killZ(z);break;}}}
+  RT.shots=RT.shots.filter(b=>!b.done);
   // 뒤지기
   if(RT.mode==='loot'){
     const near=RT.furn.find(f=>!f.searched&&circRect(p.x,p.y,p.r+34,f));
@@ -782,10 +849,10 @@ function rtUpdate(dt){
   RT.zs=RT.zs.filter(z=>!z.dead||z.dead<0.8);
   // 동료
   RT.comps.forEach((c,i)=>{
-    const tired=c.c.tired; const live=RT.zs.filter(z=>!z.dead&&z.born>=0.6);
+    const tired=compTired(c.c); const live=RT.zs.filter(z=>!z.dead&&z.born>=0.6); const noAtk=c.c.id==='luna'&&RT.mode==='loot';
     c.cd-=dt;
     // 손에 닿는 좀비는 무엇을 하든 친다
-    if(!tired){const z=(c.tgt&&!c.tgt.dead&&Math.hypot(c.tgt.x-c.x,c.tgt.y-c.y)<70)?c.tgt:live.find(z=>Math.hypot(z.x-c.x,z.y-c.y)<70);if(z&&c.cd<=0){c.cd=1.6;if(!c.moving)faceTo(c,z.x-c.x,z.y-c.y,true);z.hp-=c.d.animal?1.5:2;RT.fx.push({k:'x_burst',x:z.x,y:z.y-40,t:0,life:.1,s:30});if(z.hp<=0)killZ(z);}}
+    if(!tired&&!noAtk){const z=(c.tgt&&!c.tgt.dead&&Math.hypot(c.tgt.x-c.x,c.tgt.y-c.y)<70)?c.tgt:live.find(z=>Math.hypot(z.x-c.x,z.y-c.y)<70);if(z&&c.cd<=0){c.cd=1.6;if(!c.moving)faceTo(c,z.x-c.x,z.y-c.y,true);z.hp-=c.d.animal?1.5:2;RT.fx.push({k:'x_burst',x:z.x,y:z.y-40,t:0,life:.1,s:30});if(z.hp<=0)killZ(z);}}
     const nC=RT.comps.length,row=Math.min(4,nC);let tx=p.x+((i%4)-(row-1)/2)*60, ty=p.y+64+Math.floor(i/4)*48;
     if(c.task&&c.task.searched){c.task=null;c.searchT=0;}
     if(c.tgt&&c.tgt.dead)c.tgt=null;
@@ -845,7 +912,7 @@ function cDist(c,x,y){const d=Math.hypot(x-c.x,y-c.y);return gridLOS(c.x,c.y,x,y
 function compDecide(c,live){
   const p=RT.p;let best={mode:'follow',s:15};
   // 공격: 주인공에게 붙은 좀비일수록, 나와 가까울수록
-  for(const z of live){
+  for(const z of (c.c.id==='luna'&&RT.mode==='loot')?[]:live){
     const dP=Math.hypot(z.x-p.x,z.y-p.y), dC=cDist(c,z.x,z.y);
     let s=90*Math.max(0,1-dP/250)+50*Math.max(0,1-dC/300)+(z.hp<z.max*0.5?10:0);
     if(dC<80)s+=30;
@@ -885,8 +952,8 @@ function searchFurn(f,byPlayer,comp){
   if(it.w){const w=it.w;it.w=null;
     if(!byPlayer){RT.pops.push({x:f.x+f.w/2,y:f.y-40,t:0,txt:`${comp.d.name}이(가) ${w}을(를) 찾았다`,col:C.lap});}
     RT.paused=true;
-    const cur=G.weapon==='맨주먹'?'맨주먹 (공격 2)':`${G.weapon} (공격 ${WEAPONS[G.weapon][0]}, 내구 ${G.dur}/${G.maxdur})`;
-    confirmBox(`${w} 발견`,`공격 ${WEAPONS[w][0]} · 내구도 ${WEAPONS[w][1]} · 무게 ${WEAPONS[w][2]} (공격 간격 ${atkInterval(w).toFixed(2)}초)<br>지금 든 것: ${cur}<br>무기는 하나만 들 수 있다.`,[
+    const cur=G.weapon==='맨주먹'?'맨주먹 (공격 2)':`${G.weapon} (${isRanged(G.weapon)?'원거리 ':''}공격 ${WEAPONS[G.weapon][0]}, 내구 ${G.dur}/${G.maxdur})`;
+    confirmBox(`${w} 발견`,`${weaponDesc(w)} · 무게 ${WEAPONS[w][2]} (공격 간격 ${atkInterval(w).toFixed(2)}초)<br>지금 든 것: ${cur}<br>무기는 하나만 들 수 있다.`,[
       {t:'바꿔 든다',on:()=>{setWeapon(w);RT.got.push(w);closeModal();RT.paused=false;RT.last=performance.now();}},
       {t:'두고 간다',on:()=>{closeModal();RT.paused=false;RT.last=performance.now();}}]);
   }
@@ -920,7 +987,7 @@ function drawControls(){
   X.textAlign='left';X.fillStyle=C.ink;X.font='800 34px "NotoSerifKR",serif';X.fillText('조작',32,y0+62);
   X.fillStyle=C.ink;X.fillRect(32,y0+80,CTRL_W-68,3);
   const loot=RT.mode==='loot';
-  const rows=[[['W','A','S','D'],'이동','방향키도 된다'],[['Shift'],'달리기',loot?'소음이 난다':'잠깐만 빠르게'],[['클릭','Space'],'공격','마우스 쪽으로 휘두른다']];
+  const rows=[[['W','A','S','D'],'이동','방향키도 된다'],[['Shift'],'달리기',loot?'소음이 난다':'잠깐만 빠르게'],[['클릭','Space'],isRanged(G.weapon)?'쏘기':'공격',isRanged(G.weapon)?'마우스 근처 좀비를 자동 조준':'마우스 쪽으로 휘두른다']];
   if(loot)rows.push([['E'],'길게: 뒤지기','가구 앞에서']);
   rows.push([['Esc'],loot?'나가기':'도망','지금 바로 빠져나간다']);
   let y=y0+112;
@@ -931,6 +998,22 @@ function drawControls(){
     X.fillStyle=C.olive;X.font='22px "NotoSerifKR",serif';X.fillText(sub,32,y+124);
     y+=150;
   }
+}
+// 원거리 조준 표시: 마우스 주변 금박 점선 원(조준 가능 범위), 조준된 좀비엔 주홍 조준 고리 + 금박 눈금 + 명중률
+function drawAim(){
+  const p=RT.p;
+  if(RT.mouse){const mx=RT.mouse.x+RT.cam.x,my=RT.mouse.y+RT.cam.y;X.strokeStyle=C.gold;X.lineWidth=2;X.setLineDash([4,8]);X.beginPath();X.arc(mx,my,AIM_SNAP,0,Math.PI*2);X.stroke();X.setLineDash([]);}
+  const z=RT.aimZ;if(!z)return;
+  const d=Math.hypot(z.x-p.x,z.y-p.y),ra=rangedAt(G.weapon,d);if(!ra)return;
+  const cx=z.x,cy=z.y-50;
+  X.strokeStyle=C.gold;X.lineWidth=2;X.setLineDash([3,7]);X.beginPath();X.moveTo(p.x,p.y-50);X.lineTo(cx,cy);X.stroke();X.setLineDash([]);
+  // 궤적 흔들림 폭: 조준선 양옆 ±sp도 금박 선 (멀수록 벌어져 보임)
+  {const a0=Math.atan2(cy-(p.y-50),cx-p.x),sp=RANGED[G.weapon].sp*Math.PI/180,L=d+40;X.strokeStyle=C.gold;X.lineWidth=2;X.beginPath();for(const s2 of[-1,1]){X.moveTo(p.x,p.y-50);X.lineTo(p.x+Math.cos(a0+s2*sp)*L,p.y-50+Math.sin(a0+s2*sp)*L);}X.stroke();}
+  X.strokeStyle=C.ink;X.lineWidth=6;X.beginPath();X.arc(cx,cy,44,0,Math.PI*2);X.stroke();
+  X.strokeStyle=C.ver;X.lineWidth=4;X.beginPath();X.arc(cx,cy,44,0,Math.PI*2);X.stroke();
+  X.strokeStyle=C.gold;X.lineWidth=4;X.beginPath();for(let i=0;i<4;i++){const a=i*Math.PI/2;X.moveTo(cx+Math.cos(a)*34,cy+Math.sin(a)*34);X.lineTo(cx+Math.cos(a)*56,cy+Math.sin(a)*56);}X.stroke();
+  const txt=`예상 명중 ~${Math.round(ra[1]*100)}% · 공격 ${Math.round(ra[0]*100)}%`;X.font='700 20px "NotoSerifKR",serif';X.textAlign='center';const w=X.measureText(txt).width+18;
+  X.fillStyle=C.white;X.fillRect(cx-w/2,cy+60,w,30);X.strokeStyle=C.ver;X.lineWidth=2;X.strokeRect(cx-w/2,cy+60,w,30);X.fillStyle=C.ink;X.fillText(txt,cx,cy+82);
 }
 function rtDraw(t){
   const p=RT.p;
@@ -964,7 +1047,11 @@ function rtDraw(t){
    for(const z of RT.zs)if(!z.dead&&z.born>=0.6)drawPath(z,C.rot);
    for(const c of RT.comps)drawPath(c,C.ink);}
   // 공격 사거리 (라피스, 항상 표시): 바닥 원 점선 + 마우스 방향 부채꼴
-  {const fa=aimAng();
+  if(isRanged(G.weapon)){const r=RANGED[G.weapon];
+   // 원거리: 바깥 점선 = 최대 사거리, 안쪽 실선 = 공격력·명중률이 떨어지기 시작하는 거리 (라피스 = 플레이어 정보)
+   X.strokeStyle=C.lap;X.lineWidth=2;X.setLineDash([6,8]);X.beginPath();X.arc(p.x,p.y,r.R,0,Math.PI*2);X.stroke();X.setLineDash([]);
+   X.lineWidth=2;X.beginPath();X.arc(p.x,p.y,r.r0,0,Math.PI*2);X.stroke();}
+  else{const fa=aimAng();
    X.strokeStyle=C.lap;X.lineWidth=2;X.setLineDash([6,8]);X.beginPath();X.arc(p.x,p.y,ATK_RANGE,0,Math.PI*2);X.stroke();X.setLineDash([]);
    X.lineWidth=3;X.beginPath();X.moveTo(p.x,p.y);X.arc(p.x,p.y,ATK_RANGE,fa-ATK_ARC,fa+ATK_ARC);X.closePath();X.stroke();
    X.globalAlpha=0.12;X.fillStyle=C.lap;X.fill();X.globalAlpha=1;}
@@ -973,7 +1060,7 @@ function rtDraw(t){
   const step=Math.floor(t*12); // 12fps 계단식
   ents.push({y:p.y,draw:()=>{const bob=RT.moving?(step%2)*-4:0; X.globalAlpha=RT.hurtT>0&&(step%2)?0.55:1; drawSprite(X,'pc_'+RT.face,p.x,p.y+18+bob,96,{flip:RT.flip});X.globalAlpha=1;
     if(RT.swing){X.strokeStyle=C.ink;X.lineWidth=5;X.beginPath();X.arc(p.x,p.y,ATK_RANGE-4,RT.swing.ang-ATK_ARC,RT.swing.ang+ATK_ARC);X.stroke();X.lineWidth=2;X.beginPath();X.arc(p.x,p.y,ATK_RANGE-16,RT.swing.ang-ATK_ARC*.8,RT.swing.ang+ATK_ARC*.8);X.stroke();}}});
-  for(const c of RT.comps){const h=c.d.animal?67:(c.d.child?79:96);ents.push({y:c.y,draw:()=>{const bob=c.moving?(step%2)*-3:0;X.globalAlpha=c.c.tired?0.6:1;drawSprite(X,c.c.id+'_'+c.face,c.x,c.y+16+bob,h,{flip:c.flip});X.globalAlpha=1;
+  for(const c of RT.comps){const h=c.d.animal?67:(c.d.child?79:96);ents.push({y:c.y,draw:()=>{const bob=c.moving?(step%2)*-3:0;X.globalAlpha=compTired(c.c)?0.6:1;drawSprite(X,c.c.id+'_'+c.face,c.x,c.y+16+bob,h,{flip:c.flip});X.globalAlpha=1;
     if(c.task&&c.searchT>0){X.fillStyle=C.lap;X.fillRect(c.x-24,c.y-h-6,48*Math.min(1,c.searchT/2),6);}
     else if(c.mode==='attack'&&c.tgt){X.fillStyle=C.rose;X.beginPath();X.moveTo(c.x-7,c.y-h-14);X.lineTo(c.x+7,c.y-h-14);X.lineTo(c.x,c.y-h-4);X.fill();}}});}
   for(const z of RT.zs){ents.push({y:z.y,draw:()=>{
@@ -982,6 +1069,9 @@ function rtDraw(t){
     if(!z.dead&&z.born>=0.6){X.fillStyle=C.white;X.fillRect(z.x-28,z.y-96,56,9);X.fillStyle=C.verd;X.fillRect(z.x-28,z.y-96,56*Math.max(0,z.hp)/z.max,9);X.strokeStyle=C.ink;X.lineWidth=2;X.strokeRect(z.x-28,z.y-96,56,9);}
   }});}
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
+  if(isRanged(G.weapon))drawAim();
+  // 탄·화살: 철담즙 잉크 짧은 획 (발광·잔상 없음)
+  X.strokeStyle=C.ink;for(const b of RT.shots){const l=Math.hypot(b.vx,b.vy),L=(b.w==='활'||b.w==='석궁')?34:16;X.lineWidth=(b.w==='활'||b.w==='석궁')?4:3;X.beginPath();X.moveTo(b.x,b.y);X.lineTo(b.x-b.vx/l*L,b.y-b.vy/l*L);X.stroke();}
   for(const f of RT.fx){const im=IMG[f.k];if(!im.width)continue;const s=f.s*(f.k==='x_ink'?(0.6+f.t):1);X.globalAlpha=f.k==='x_ink'?Math.max(0,1-f.t/f.life):1;X.drawImage(im,f.x-s/2,f.y-s/2,s,s*im.height/im.width);X.globalAlpha=1;}
   // 뒤지기 안내 (상호작용 주홍)
   if(RT.near&&RT.mode==='loot'){const f=RT.near;X.font='700 22px "NotoSerifKR",serif';X.textAlign='center';const txt=RT.searchT>0?'뒤지는 중…':'E 길게 눌러 뒤지기';const w=X.measureText(txt).width+24;X.fillStyle=C.white;X.fillRect(f.x+f.w/2-w/2,f.y-62,w,32);X.strokeStyle=C.ver;X.lineWidth=3;X.strokeRect(f.x+f.w/2-w/2,f.y-62,w,32);X.fillStyle=C.ver;X.fillText(txt,f.x+f.w/2,f.y-39);
@@ -1029,9 +1119,10 @@ function autoCombat(cfg,cb){
   for(let i=0;i<n;i++){
     if(cfg.flee!==false&&cfg.mode!=='arena'||cfg.flee){if(G.hp-dmg<=10&&rnd()<0.85){fled=true;break;}}
     const zhp=Math.min(23,Math.max(17,Math.round(gauss(20,1.5)))),zatk=ri(1,3),zs=ri(2,ZOMBIE_SPD_MAX);
-    const dps=WEAPONS[G.weapon][0]*mentalMult()/atkInterval(G.weapon)+1.2*G.comps.length*.8;
-    const hits=poisson(zhp/dps*0.55*Math.sqrt(zs/5)*0.6);dmg+=hits*zatk;kills++;
-    if(G.dur!=null){G.dur-=Math.ceil(zhp/WEAPONS[G.weapon][0]);if(G.dur<=0){if(canRepair())doRepair();else setWeapon('맨주먹');}}
+    const rk=isRanged(G.weapon)?0.62:1; // 원거리: 평균 명중률·거리 감쇠 반영(≈0.62)
+    const dps=WEAPONS[G.weapon][0]*rk*mentalMult()/atkInterval(G.weapon)+1.2*G.comps.filter(c=>!(c.id==='luna'&&cfg.mode==='loot')).length*.8;
+    const hits=poisson(zhp/dps*0.55*Math.sqrt(zs/5)*0.6*(isRanged(G.weapon)?0.6:1)); // 원거리는 다가오기 전에 쏘므로 맞는 횟수 ×0.6dmg+=hits*zatk;kills++;
+    if(G.dur!=null){let u=0;for(let h=Math.ceil(zhp/(WEAPONS[G.weapon][0]*(isRanged(G.weapon)?0.62:1)));h>0;h--)u+=durUse();G.dur-=u;if(G.dur<=0){if(canRepair())doRepair();else setWeapon('맨주먹');}}
     if(G.hp-dmg<=0)break;
   }
   G.hp-=dmg;G.stats.dmg+=dmg;G.stats.kills+=kills;afterCombatDamage(dmg);
