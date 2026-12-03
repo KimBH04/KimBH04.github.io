@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dot Field</title>
+<meta name="description" content="화려한 탄막 속에서 적의 탄환을 피하세요. 적을 처치하며 한 걸음씩 앞으로 나아가세요. 쏟아지는 탄환 사이에서 생존의 길을 찾으세요.">
+<link rel="icon" type="image/png" href="images/icon.png">
+<style>
+
+  @font-face {
+    font-family: "Sam3KRFont";
+    src: url("fonts/sam3krfont.ttf") format("truetype");
+    font-display: swap;
+  }
+  :root {
+    --bg: #FFFFFF;
+    --ink: #272321;
+    --red: #AC3232;
+    --bar-h: 64px;
+    --px: 4px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+    background: var(--bg);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Sam3KRFont", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; font-synthesis: none;
+    line-height: 1.6;
+    -webkit-font-smoothing: none;
+    font-smooth: never;
+    font-synthesis: none;
+    word-break: keep-all;
+  }
+
+  a { color: inherit; }
+
+  /* ---------- 섹션 ---------- */
+  .sec {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    padding: 56px clamp(20px, 7vw, 120px) calc(var(--bar-h) + 40px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(16px, 3vh, 32px);
+    overflow: hidden;
+    background-color: var(--bg);
+  }
+  .sec + .sec::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 12px;
+    background:
+      repeating-linear-gradient(90deg, var(--ink) 0 12px, transparent 12px 24px);
+  }
+  .sec + .sec::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 12px;
+    height: 4px;
+    background: var(--ink);
+  }
+
+  .sec-inner { width: 100%; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: clamp(16px, 3vh, 32px); }
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: round(nearest, clamp(32px, 3.6vw, 48px), 16px);
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+  h2::after {
+    content: "";
+    flex: 1;
+    height: 4px;
+    background: repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 12px);
+  }
+
+  .label {
+    display: inline-block;
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 0;
+    margin-bottom: 6px;
+  }
+
+  /* ---------- 1. 첫 화면 (좌우 분할, 좌측 정렬) ---------- */
+  .hero {
+    --left: max(clamp(20px, 7vw, 120px), calc((100vw - 1100px) / 2));
+    display: grid;
+    grid-template-columns: 54fr 46fr;
+    padding: 0;
+    gap: 0;
+    background-color: var(--bg);
+  }
+  .hero-text {
+    align-self: center;
+    padding: 0 clamp(20px, 7vw, 120px) var(--bar-h) clamp(24px, 4vw, 64px);
+  }
+  .hero-text h1 {
+    font-size: round(nearest, clamp(48px, 8vw, 96px), 16px);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: 0;
+  }
+  .hero-text p {
+    margin-top: 16px;
+    font-size: round(nearest, clamp(16px, 2.4vw, 32px), 16px);
+    font-weight: 800;
+  }
+  .hero-visual {
+    background-image: url("images/cover.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  /* ---------- 2. 소개 ---------- */
+  .intro-grid {
+    display: grid;
+    grid-template-columns: 1fr minmax(160px, 300px);
+    gap: clamp(24px, 5vw, 64px);
+    align-items: start;
+  }
+  .icon-frame {
+    background: var(--red);
+    padding: 10px;
+    line-height: 0;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+  }
+  .icon-frame img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+    border: 4px solid var(--ink);
+  }
+  .intro-text { display: flex; flex-direction: column; gap: clamp(12px, 2.4vh, 24px); }
+  .intro-text .desc { font-size: 16px; font-weight: 700; line-height: 1.7; }
+  .tags { display: flex; flex-wrap: wrap; gap: 10px 14px; }
+  .tag {
+    background: var(--red);
+    color: var(--bg);
+    font-weight: 800;
+    padding: 4px 14px;
+    font-size: 16px;
+  }
+  .meta { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+  .meta a { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+
+  /* ---------- 3. 인게임 화면 ---------- */
+  .shots {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(20px, 3vw, 40px);
+  }
+  .shot {
+    position: relative;
+    background: var(--red);
+    color: var(--bg);
+    height: min(58vh, 640px);
+    aspect-ratio: 1080 / 2028;
+    max-width: 100%;
+    justify-self: center;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+  }
+  .shot img {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    object-fit: contain;
+    object-position: center;
+    background: var(--ink);
+    image-rendering: pixelated;
+    border: 4px solid var(--ink);
+    display: block;
+  }
+  .shot span {
+    font-weight: 900;
+    font-size: 16px;
+    line-height: 1.3;
+    background: var(--ink);
+    color: var(--bg);
+    padding: 4px 10px;
+  }
+
+  /* ---------- 4. GAME ---------- */
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(16px, 2.4vw, 32px);
+  }
+  .fact {
+    background: var(--red);
+    color: var(--bg);
+    padding: clamp(14px, 2vw, 24px);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fact .k { font-weight: 900; font-size: 16px; margin-bottom: 6px; }
+  .fact .v { font-weight: 700; font-size: 16px; }
+  .fact .v.em { font-weight: 900; }
+
+  .points { list-style: none; display: flex; flex-direction: column; gap: clamp(12px, 2.2vh, 22px); }
+  .points li {
+    position: relative;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.65;
+  }
+  .points li strong { font-weight: 900; font-size: 1em; }
+
+  /* ---------- 5. Q&A ---------- */
+  .qa { display: flex; flex-direction: column; gap: clamp(10px, 1.8vh, 18px); }
+  .qa details > summary {
+    list-style: none;
+    cursor: pointer;
+    background: var(--red);
+    color: var(--bg);
+    font-weight: 900;
+    font-size: 16px;
+    padding: 10px 18px;
+    position: relative;
+    user-select: none;
+  }
+  .qa details > summary::-webkit-details-marker { display: none; }
+  .qa .ans {
+    padding: 8px 18px 4px;
+    font-weight: 500;
+    font-size: 16px;
+  }
+  .qa summary:focus-visible, .btn:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
+
+  .credit { width: 100%; max-width: 1100px; margin: 0 auto; font-size: 16px; font-weight: 500; }
+  .credit a { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ---------- 하단 고정 바 ---------- */
+  .bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    height: var(--bar-h);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 clamp(16px, 4vw, 48px);
+    background: var(--bg);
+    border-top: 4px solid var(--ink);
+  }
+  .bar::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: -16px;
+    height: 8px;
+    background: repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 16px);
+    pointer-events: none;
+  }
+  .bar-name {
+    font-weight: 900;
+    font-size: round(nearest, clamp(16px, 2vw, 32px), 16px);
+    letter-spacing: 0;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .bar-left { display: flex; align-items: center; gap: 20px; min-width: 0; }
+  .bar-links { display: flex; gap: 14px; }
+  .bar-links a { font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .btn {
+    display: inline-block;
+    background: var(--red);
+    color: var(--bg);
+    font-weight: 900;
+    font-size: 16px;
+    text-decoration: none;
+    white-space: nowrap;
+    padding: 8px 28px;
+    transition: transform .08s steps(2);
+  }
+  .btn:hover { transform: translate(-2px, -2px); }
+  .btn:active { transform: translate(2px, 2px); }
+
+
+  /* ---------- 9슬라이스 패널 (images/panel-*.png, 10x10) ----------
+     가장자리에서 안쪽으로 4픽셀(위·아래·왼쪽·오른쪽 각각)까지가 테두리 조각,
+     그 안쪽만 늘어남. --u = 원본 1픽셀이 화면에서 차지하는 크기 */
+  :root {
+    --u: 2px;
+    --img-red: url("images/panel-red.png");
+    --img-gold: url("images/panel-gold.png");
+  }
+  @media (min-resolution: 1.05dppx) and (max-resolution: 1.15dppx) { :root { --u: 1.8182px; } }
+  @media (min-resolution: 1.2dppx)  and (max-resolution: 1.3dppx)  { :root { --u: 1.6px; } }
+  @media (min-resolution: 1.7dppx)  and (max-resolution: 1.8dppx)  { :root { --u: 2.2857px; } }
+  @media (min-resolution: 2.2dppx)  and (max-resolution: 2.3dppx)  { :root { --u: 2.2222px; } }
+  .red-4, .red-2, .gold-4, .gold-2 {
+    border-style: solid;
+    border-color: transparent;
+    background: none;
+    image-rendering: pixelated;
+    border-image-slice: 4 4 4 4 fill;
+    border-image-repeat: stretch;
+    border-image-outset: 0;
+  }
+  .red-2, .gold-2 { border-width: calc(var(--u) * 4); border-image-width: calc(var(--u) * 4); }
+  .red-4, .gold-4 { border-width: calc(var(--u) * 8); border-image-width: calc(var(--u) * 8); }
+  .red-2, .red-4   { border-image-source: var(--img-red); }
+  .gold-2, .gold-4 { border-image-source: var(--img-gold); }
+  /* 패널 이미지 적용에 맞춘 조정 */
+  .icon-frame { padding: 6px; }
+  .tag { padding: 0 8px; line-height: 1.5; }
+  .shot { padding: 6px; gap: 6px; }
+  .shot span { color: var(--ink); padding: 0 6px; line-height: 1.5; }
+  .fact { padding: clamp(10px, 1.6vw, 18px); }
+  .qa details > summary { padding: 4px 16px; }
+  .btn { padding: 8px 22px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn { transition: none; }
+  }
+
+  /* ---------- 낮은 화면: 섹션 고정 해제 ---------- */
+  @media (max-height: 620px) and (min-width: 769px) {
+    html { scroll-snap-type: none; }
+    .sec { height: auto; min-height: 100vh; overflow: visible; }
+  }
+
+  /* ---------- 휴대폰: 섹션 고정 해제, 길게 이어지기 ---------- */
+  @media (max-width: 768px) {
+    html { scroll-snap-type: none; }
+    .sec {
+      height: auto;
+      min-height: 0;
+      overflow: visible;
+      scroll-snap-align: none;
+      padding: 56px 20px 48px;
+    }
+    .sec:last-of-type { padding-bottom: calc(var(--bar-h) + 40px); }
+    .hero { grid-template-columns: 1fr; }
+    .hero-visual { aspect-ratio: 16 / 9; }
+    .hero-text { padding: 28px 20px 32px; }
+    .intro-grid { grid-template-columns: 1fr; }
+    .icon-frame { max-width: 220px; }
+    .shots, .facts { grid-template-columns: 1fr; }
+    .shot { height: auto; width: min(100%, 320px); }
+    .shot img { flex: none; height: auto; aspect-ratio: 1080 / 2028; }
+    .bar-left { flex-direction: column; align-items: flex-start; gap: 0; }
+    .bar-name { line-height: 1.2; }
+    .bar-links { gap: 10px; }
+    .btn { padding: 8px 14px; }
+    .bar { padding: 0 14px; gap: 8px; }
+    .bar-links a { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <!-- 1. 첫 화면 -->
+  <section class="sec hero" id="top">
+    <div class="hero-visual" aria-hidden="true"></div>
+    <div class="hero-text">
+      <h1>Dot Field</h1>
+      <p>탄환을 뚫고, 전진!</p>
+    </div>
+  </section>
+
+  <!-- 2. 소개 -->
+  <section class="sec" id="intro">
+    <div class="sec-inner">
+      <div class="intro-grid">
+        <div class="intro-text">
+          <div>
+            <span class="label">소개</span>
+            <p class="desc">화려한 탄막 속에서 적의 탄환을 피하세요. 적을 처치하며 한 걸음씩 앞으로 나아가세요. 쏟아지는 탄환 사이에서 생존의 길을 찾으세요.</p>
+          </div>
+          <div>
+            <span class="label">해시태그</span>
+            <div class="tags">
+              <span class="tag red-2">#탄막슈팅</span>
+              <span class="tag red-2">#탄환회피</span>
+              <span class="tag red-2">#화려한전투</span>
+            </div>
+          </div>
+          <div class="meta">
+            <p>제작자: 김병훈</p>
+            <p>문의: <a href="mailto:kimbh0437@gmail.com">kimbh0437@gmail.com</a></p>
+          </div>
+        </div>
+        <div class="icon-frame red-4"><img src="images/icon.png" alt="Dot Field 아이콘"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 인게임 화면 -->
+  <section class="sec" id="screens">
+    <div class="sec-inner">
+      <h2>인게임 화면</h2>
+      <div class="shots">
+        <div class="shot red-4"><img src="images/screen1.jpg" alt="타이틀 · 캐릭터 선택" loading="lazy"><span class="gold-2">타이틀 · 캐릭터 선택</span></div>
+        <div class="shot red-4"><img src="images/screen2.png" alt="인게임 · 탄막 사이로 전진" loading="lazy"><span class="gold-2">인게임 · 탄막 사이로 전진</span></div>
+        <div class="shot red-4"><img src="images/screen3.jpg" alt="인게임 · 쏟아지는 탄막" loading="lazy"><span class="gold-2">인게임 · 쏟아지는 탄막</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. GAME -->
+  <section class="sec" id="game">
+    <div class="sec-inner">
+      <h2>GAME</h2>
+      <div class="facts">
+        <div class="fact red-4">
+          <span class="k">핵심 매커닉</span>
+          <span class="v">탄막 슈팅</span>
+        </div>
+        <div class="fact red-4">
+          <span class="k">개발 도구</span>
+          <span class="v em">유니티</span>
+          <span class="v">Aseprite dev build</span>
+        </div>
+        <div class="fact red-4">
+          <span class="k">플랫폼과 출시</span>
+          <span class="v em">모바일 웹</span>
+          <span class="v">2026 하반기 데모</span>
+        </div>
+      </div>
+      <ul class="points">
+        <li><strong>탄막 생존</strong> — 탄막 슈팅 · 탄막 · 슈팅 · 회피<br>긴장감쏟아지는 탄막을 피하고 뚫으며, 끝까지 살아남아라.</li>
+        <li><strong>전진과 격파</strong> — 처치 · 도달<br>적을 처치하며 한 걸음씩 더 멀리 나아가라.</li>
+        <li><strong>기록과 성취</strong> — 점수 · 기록 · 성취감<br>도전을 거듭해 점수를 높이고 새로운 기록을 세워라.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 5. Q&A -->
+  <section class="sec" id="qa">
+    <div class="sec-inner">
+      <h2>Q&amp;A</h2>
+      <div class="qa">
+        <details open>
+          <summary class="red-2">Q1. Dot Field는 어떤 게임인가요?</summary>
+          <p class="ans">Dot Field는 모바일 웹 탄막 슈팅 게임입니다.</p>
+        </details>
+        <details open>
+          <summary class="red-2">Q2. 게임은 어떻게 플레이하나요?</summary>
+          <p class="ans">스틱과 버튼을 이용해 조작합니다. 적의 공격을 피하고 적을 처치하며 스테이지를 진행합니다.</p>
+        </details>
+        <details open>
+          <summary class="red-2">Q3. 게임의 목표는 무엇인가요?</summary>
+          <p class="ans">적의 공격을 피해 살아남고, 등장하는 적들을 처치하며 최대한 앞으로 나아가는 것입니다.</p>
+        </details>
+        <details open>
+          <summary class="red-2">Q4. Dot Field는 무료인가요?</summary>
+          <p class="ans">Dot Field는 기본적으로 무료입니다.</p>
+        </details>
+        <details open>
+          <summary class="red-2">Q5. 언제 공개되나요?</summary>
+          <p class="ans">2026 하반기 데모 공개 예정입니다.</p>
+        </details>
+      </div>
+    </div>
+    <p class="credit">글꼴: Sam3KRFont © 2016-2022 Damheo Lee · <a href="fonts/license.txt" target="_blank" rel="noopener">MIT License</a> · 원본: <a href="https://github.com/hurss/fonts" target="_blank" rel="noopener">github.com/hurss/fonts</a></p>
+  </section>
+</main>
+
+<!-- 하단 고정 바 -->
+<div class="bar">
+  <div class="bar-left">
+    <span class="bar-name">Dot Field</span>
+    <nav class="bar-links"><a href="privacy.html">개인정보처리방침</a><a href="terms.html">이용약관</a></nav>
+  </div>
+  <a class="btn red-2" href="https://danmaku.kimbh0437.workers.dev" target="_blank" rel="noopener">플레이 링크</a>
+</div>
+
+</body>
+</html>

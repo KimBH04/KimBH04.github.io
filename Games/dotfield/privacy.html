@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보처리방침 - Dot Field</title>
+<link rel="icon" type="image/png" href="images/icon.png">
+<style>
+
+  @font-face {
+    font-family: "Sam3KRFont";
+    src: url("fonts/sam3krfont.ttf") format("truetype");
+    font-display: swap;
+  }
+  :root { --bg:#FFFFFF; --ink:#272321; --red:#AC3232; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { background:var(--bg); }
+  body { background:var(--bg); color:var(--ink); font-family: "Sam3KRFont", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; font-synthesis: none; line-height:1.8; word-break:keep-all; -webkit-font-smoothing:antialiased;
+    background-image:linear-gradient(rgba(39,35,33,.06) 2px,transparent 2px),linear-gradient(90deg,rgba(39,35,33,.06) 2px,transparent 2px); background-size:32px 32px; }
+  a { color:inherit; }
+  .top { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:4px solid var(--ink); display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px clamp(16px,4vw,48px); }
+  .top .name { font-weight:900; font-size:16px; text-decoration:none; display:flex; align-items:center; gap:10px; }
+  .top .name::before { content:""; width:12px; height:12px; background:var(--ink); transform:rotate(45deg); }
+  .top nav { display:flex; gap:10px; flex-wrap:wrap; }
+  .top nav a { font-weight:800; font-size:16px; text-decoration:none; padding:4px 14px; }
+  .top nav a.on { color:var(--bg); }
+  main { max-width:860px; margin:0 auto; padding:clamp(28px,6vw,64px) clamp(18px,4vw,32px) 80px; }
+  h1 { font-size:round(nearest, clamp(32px, 5vw, 48px), 16px); font-weight:900; line-height:1.2; display:flex; align-items:center; gap:14px; }
+  h1::before { content:""; flex:none; width:18px; height:18px; background:var(--ink); transform:rotate(45deg); }
+  .meta { margin:14px 0 28px; font-weight:700; font-size:16px; }
+  .lead { background:var(--red); color:var(--bg); padding:16px 20px; font-weight:700; margin-bottom:32px;
+    box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink); }
+  h2 { margin:36px 0 10px; font-size:32px; font-weight:900; display:flex; align-items:center; gap:10px; }
+  h2::before { content:""; flex:none; width:10px; height:10px; background:var(--ink); transform:rotate(45deg); }
+  p, li { font-size:16px; font-weight:500; }
+  p + p { margin-top:8px; }
+  ul, ol { margin:8px 0 0 1.4em; }
+  li + li { margin-top:4px; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:16px; }
+  th, td { border:3px solid var(--ink); padding:8px 12px; text-align:left; vertical-align:top; }
+  th { background:var(--ink); color:var(--bg); font-weight:800; }
+
+  /* ---------- 9슬라이스 패널 (images/panel-*.png, 8x8, 모서리 3칸) ---------- */
+  :root { --img-red: url("images/panel-red.png"); --img-gold: url("images/panel-gold.png"); }
+  .red-4, .red-2, .gold-4, .gold-2 {
+    border-style: solid;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    image-rendering: pixelated;
+  }
+  .red-4  { border-width: 12px; border-image: var(--img-red)  3 fill / 12px stretch; }
+  .gold-4 { border-width: 12px; border-image: var(--img-gold) 3 fill / 12px stretch; }
+  .red-2  { border-width: 6px;  border-image: var(--img-red)  3 fill / 6px stretch; }
+  .gold-2 { border-width: 6px;  border-image: var(--img-gold) 3 fill / 6px stretch; }
+  .top nav a { padding:0 12px; line-height:1.6; }
+  .lead { padding:8px 12px; }
+  footer { border-top:4px solid var(--ink); padding:20px; text-align:center; font-weight:700; font-size:16px; background:var(--bg); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="index.html">Dot Field</a>
+  <nav>
+    <a href="privacy.html" class="on red-2">개인정보처리방침</a>
+    <a href="terms.html" class="gold-2">이용약관</a>
+  </nav>
+</header>
+<main>
+<h1>개인정보처리방침</h1>
+<p class="meta">시행일: 2026년 12월 3일</p>
+<p class="lead red-4">Dot Field는 이용자의 개인정보를 소중하게 다루며, 게임 이용에 꼭 필요한 정보만 처리합니다. 이 방침은 어떤 정보를 어떻게 쓰는지, 이용자가 무엇을 요청할 수 있는지 설명합니다.</p>
+
+<h2>1. 적용 범위</h2>
+<p>이 방침은 김병훈(이하 "운영자")이 모바일 웹으로 제공하는 게임 Dot Field(이하 "게임")와 관련 페이지에 적용됩니다. 게임은 현재 데모로 제공되며, 서비스 내용이 바뀌면 이 방침도 함께 바뀔 수 있습니다.</p>
+
+<h2>2. 처리하는 정보</h2>
+<table>
+  <tr><th>구분</th><th>항목</th><th>수집 방법</th></tr>
+  <tr><td>게스트 식별 정보</td><td>게임이 자동으로 만드는 임의의 게스트 ID</td><td>게임 최초 실행 시 자동 생성</td></tr>
+  <tr><td>게임 기록</td><td>점수, 최고 점수, 진행 상황, 선택한 캐릭터와 난이도 등 게임 설정</td><td>게임 이용 중 자동 저장</td></tr>
+  <tr><td>접속 정보</td><td>접속 시각, IP 주소, 브라우저·기기 정보</td><td>서버 운영 과정에서 자동 생성</td></tr>
+  <tr><td>광고 관련 정보</td><td>광고 식별자, 광고 노출·클릭 기록</td><td>광고 사업자의 광고 기능을 통해 수집</td></tr>
+  <tr><td>문의 내용</td><td>이메일 주소와 문의 내용</td><td>이용자가 직접 보낸 경우에 한함</td></tr>
+</table>
+<p>게임은 이름, 전화번호, 주소, 결제 수단 정보를 요구하지 않으며 수집하지 않습니다.</p>
+
+<h2>3. 이용 목적</h2>
+<ul>
+  <li>게스트 ID별 게임 기록 저장과 불러오기</li>
+  <li>서비스 운영, 오류 확인, 부정 이용 방지</li>
+  <li>광고 제공과 광고 성과 확인</li>
+  <li>문의 응대와 요청 처리</li>
+</ul>
+
+<h2>4. 보유 및 이용 기간</h2>
+<ul>
+  <li>게스트 ID와 게임 기록: 이용자가 삭제를 요청하거나 서비스가 종료될 때까지</li>
+  <li>접속 정보: 서버 운영에 필요한 기간 동안만 보관하고, 목적이 달성되면 삭제</li>
+  <li>문의 내용: 문의 처리가 끝난 뒤 지체 없이 삭제. 다만 법령에서 보관을 정한 경우 그 기간 동안 보관</li>
+</ul>
+
+<h2>5. 제3자 제공과 처리 위탁</h2>
+<p>운영자는 이용자의 개인정보를 제3자에게 판매하거나 제공하지 않습니다. 다만 법령에 따라 요구되는 경우는 예외입니다.</p>
+<p>게임은 서버 운영(Cloudflare 등 클라우드 인프라)과 광고 제공에 외부 사업자의 서비스를 이용합니다. 이 과정에서 정보가 대한민국 밖의 서버에서 처리될 수 있습니다. 광고 사업자는 자신의 정책에 따라 광고 식별자 등을 직접 수집·이용하며, 이는 해당 사업자의 개인정보 처리방침이 적용됩니다.</p>
+
+<h2>6. 광고와 맞춤형 광고</h2>
+<p>게임에는 광고가 표시될 수 있습니다. 이용자는 기기 설정에서 맞춤형 광고를 제한할 수 있습니다.</p>
+<ul>
+  <li>Android: 설정에서 광고 ID를 삭제하거나 맞춤 광고를 해제</li>
+  <li>iOS: 설정에서 앱 추적 허용을 해제</li>
+  <li>브라우저: 쿠키와 사이트 데이터 삭제 또는 추적 방지 기능 사용</li>
+</ul>
+
+<h2>7. 쿠키와 브라우저 저장소</h2>
+<p>게임은 게스트 ID와 설정을 기기에 기억하기 위해 브라우저 저장소(localStorage 등)를 사용할 수 있고, 광고 사업자는 쿠키를 사용할 수 있습니다. 브라우저 설정에서 저장된 데이터를 삭제할 수 있으나, 삭제하면 게스트 ID를 잃어 기록을 불러오지 못할 수 있습니다.</p>
+
+<h2>8. 아동의 개인정보</h2>
+<p>게임은 만 14세 미만 아동을 대상으로 개인정보를 수집하지 않습니다. 만 14세 미만 아동의 정보가 수집된 사실을 알게 되면 해당 정보를 지체 없이 삭제합니다. 보호자는 아래 문의처로 삭제를 요청할 수 있습니다.</p>
+
+<h2>9. 이용자의 권리와 삭제 요청</h2>
+<p>이용자는 언제든지 자신의 정보에 대해 열람, 정정, 삭제, 처리 정지를 요청할 수 있습니다. 게스트 ID 기반 서비스이므로 본인 확인을 위해 게스트 ID(게임 화면에 표시되는 값)를 알려 주셔야 할 수 있습니다. 요청은 이메일로 접수하며, 접수 후 10일 이내에 처리 결과를 알려 드립니다.</p>
+
+<h2>10. 안전성 확보 조치</h2>
+<ul>
+  <li>HTTPS를 통한 통신 암호화</li>
+  <li>서버와 관리 권한에 대한 접근 제한</li>
+  <li>필요한 최소한의 정보만 처리</li>
+</ul>
+
+<h2>11. 개인정보 보호 책임자와 문의</h2>
+<p>책임자: 김병훈 (운영자)<br>이메일: <a href="mailto:kimbh0437@gmail.com">kimbh0437@gmail.com</a></p>
+
+<h2>12. 방침의 변경</h2>
+<p>내용이 바뀌면 시행 7일 전에 게임 또는 이 페이지에서 알립니다. 이용자에게 불리하거나 중요한 변경은 30일 전에 알립니다.</p>
+
+</main>
+<footer>Dot Field · 제작자 김병훈 · 문의 <a href="mailto:kimbh0437@gmail.com">kimbh0437@gmail.com</a><br>글꼴: Sam3KRFont © 2016-2022 Damheo Lee · <a href="fonts/license.txt" target="_blank" rel="noopener">MIT License</a> · 원본: <a href="https://github.com/hurss/fonts" target="_blank" rel="noopener">github.com/hurss/fonts</a></footer>
+</body>
+</html>

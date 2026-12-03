@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이용약관 - Dot Field</title>
+<link rel="icon" type="image/png" href="images/icon.png">
+<style>
+
+  @font-face {
+    font-family: "Sam3KRFont";
+    src: url("fonts/sam3krfont.ttf") format("truetype");
+    font-display: swap;
+  }
+  :root { --bg:#FFFFFF; --ink:#272321; --red:#AC3232; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { background:var(--bg); }
+  body { background:var(--bg); color:var(--ink); font-family: "Sam3KRFont", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; font-synthesis: none; line-height:1.8; word-break:keep-all; -webkit-font-smoothing:antialiased;
+    background-image:linear-gradient(rgba(39,35,33,.06) 2px,transparent 2px),linear-gradient(90deg,rgba(39,35,33,.06) 2px,transparent 2px); background-size:32px 32px; }
+  a { color:inherit; }
+  .top { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:4px solid var(--ink); display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px clamp(16px,4vw,48px); }
+  .top .name { font-weight:900; font-size:16px; text-decoration:none; display:flex; align-items:center; gap:10px; }
+  .top .name::before { content:""; width:12px; height:12px; background:var(--ink); transform:rotate(45deg); }
+  .top nav { display:flex; gap:10px; flex-wrap:wrap; }
+  .top nav a { font-weight:800; font-size:16px; text-decoration:none; padding:4px 14px; }
+  .top nav a.on { color:var(--bg); }
+  main { max-width:860px; margin:0 auto; padding:clamp(28px,6vw,64px) clamp(18px,4vw,32px) 80px; }
+  h1 { font-size:round(nearest, clamp(32px, 5vw, 48px), 16px); font-weight:900; line-height:1.2; display:flex; align-items:center; gap:14px; }
+  h1::before { content:""; flex:none; width:18px; height:18px; background:var(--ink); transform:rotate(45deg); }
+  .meta { margin:14px 0 28px; font-weight:700; font-size:16px; }
+  .lead { background:var(--red); color:var(--bg); padding:16px 20px; font-weight:700; margin-bottom:32px;
+    box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink); }
+  h2 { margin:36px 0 10px; font-size:32px; font-weight:900; display:flex; align-items:center; gap:10px; }
+  h2::before { content:""; flex:none; width:10px; height:10px; background:var(--ink); transform:rotate(45deg); }
+  p, li { font-size:16px; font-weight:500; }
+  p + p { margin-top:8px; }
+  ul, ol { margin:8px 0 0 1.4em; }
+  li + li { margin-top:4px; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:16px; }
+  th, td { border:3px solid var(--ink); padding:8px 12px; text-align:left; vertical-align:top; }
+  th { background:var(--ink); color:var(--bg); font-weight:800; }
+
+  /* ---------- 9슬라이스 패널 (images/panel-*.png, 8x8, 모서리 3칸) ---------- */
+  :root { --img-red: url("images/panel-red.png"); --img-gold: url("images/panel-gold.png"); }
+  .red-4, .red-2, .gold-4, .gold-2 {
+    border-style: solid;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    image-rendering: pixelated;
+  }
+  .red-4  { border-width: 12px; border-image: var(--img-red)  3 fill / 12px stretch; }
+  .gold-4 { border-width: 12px; border-image: var(--img-gold) 3 fill / 12px stretch; }
+  .red-2  { border-width: 6px;  border-image: var(--img-red)  3 fill / 6px stretch; }
+  .gold-2 { border-width: 6px;  border-image: var(--img-gold) 3 fill / 6px stretch; }
+  .top nav a { padding:0 12px; line-height:1.6; }
+  .lead { padding:8px 12px; }
+  footer { border-top:4px solid var(--ink); padding:20px; text-align:center; font-weight:700; font-size:16px; background:var(--bg); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="index.html">Dot Field</a>
+  <nav>
+    <a href="privacy.html" class="gold-2">개인정보처리방침</a>
+    <a href="terms.html" class="on red-2">이용약관</a>
+  </nav>
+</header>
+<main>
+<h1>이용약관</h1>
+<p class="meta">시행일: 2026년 12월 3일</p>
+<p class="lead red-4">Dot Field를 즐겨 주셔서 감사합니다. 아래 약관은 게임을 이용할 때 운영자와 이용자가 지켜야 할 기본 사항을 정합니다. 게임을 이용하면 이 약관에 동의한 것으로 봅니다.</p>
+
+<h2>제1조 (목적)</h2>
+<p>이 약관은 김병훈(이하 "운영자")이 제공하는 모바일 웹 게임 Dot Field(이하 "게임")의 이용 조건과 절차, 운영자와 이용자의 권리와 의무를 정하는 것을 목적으로 합니다.</p>
+
+<h2>제2조 (용어)</h2>
+<ul>
+  <li>"이용자": 이 약관에 따라 게임을 이용하는 모든 사람</li>
+  <li>"게스트 ID": 로그인 없이 게임을 시작할 때 자동으로 만들어지는 임의의 식별 값</li>
+  <li>"게임 기록": 점수, 최고 점수, 진행 상황 등 게임을 이용하며 쌓이는 정보</li>
+</ul>
+
+<h2>제3조 (약관의 효력과 변경)</h2>
+<p>이 약관은 게임 안 또는 관련 페이지에 게시함으로써 효력이 생깁니다. 운영자는 관련 법령을 어기지 않는 범위에서 약관을 바꿀 수 있으며, 시행 7일 전에 알립니다. 이용자에게 불리하거나 중요한 변경은 30일 전에 알립니다. 이용자가 변경 후에도 게임을 계속 이용하면 변경된 약관에 동의한 것으로 봅니다.</p>
+
+<h2>제4조 (게스트 ID와 게임 기록)</h2>
+<ol>
+  <li>게임은 별도의 회원가입 없이 게스트 ID로 이용합니다.</li>
+  <li>게스트 ID와 게임 기록은 서버에 저장되며, 브라우저 저장소를 삭제하거나 기기를 바꾸면 게스트 ID를 잃어 기록을 불러오지 못할 수 있습니다.</li>
+  <li>게스트 ID와 게임 기록은 다른 사람에게 양도, 판매, 대여할 수 없습니다.</li>
+  <li>이용자는 개인정보처리방침에 따라 언제든지 삭제를 요청할 수 있으며, 삭제된 기록은 되돌릴 수 없습니다.</li>
+</ol>
+
+<h2>제5조 (서비스의 제공과 변경)</h2>
+<ol>
+  <li>게임은 현재 데모로 제공되며, 정식 서비스 전까지 내용, 밸런스, 기능이 바뀔 수 있습니다.</li>
+  <li>운영자는 서비스를 안정적으로 제공하려고 노력하지만, 점검, 장애, 외부 서비스 문제 등으로 일시 중단될 수 있습니다.</li>
+  <li>데모 기간에는 서버 점검이나 구조 변경 과정에서 게임 기록이 초기화될 수 있으며, 이 경우 사전에 알리도록 노력합니다.</li>
+  <li>게임은 기본적으로 무료로 제공됩니다.</li>
+</ol>
+
+<h2>제6조 (광고)</h2>
+<ol>
+  <li>게임에는 광고가 표시될 수 있습니다.</li>
+  <li>광고에 포함된 상품과 서비스에 대한 책임은 해당 광고주에게 있으며, 운영자는 광고주와 이용자 사이의 거래에 관여하지 않습니다.</li>
+  <li>광고 관련 정보 처리는 개인정보처리방침에서 설명합니다.</li>
+</ol>
+
+<h2>제7조 (유료 서비스)</h2>
+<p>게임에는 현재 유료 결제 기능이 없습니다. 앞으로 유료 기능을 도입하면 결제 방법, 가격, 청약철회와 환불 기준을 사전에 별도로 안내하고, 안내 이전에는 이용자에게 요금을 청구하지 않습니다.</p>
+
+<h2>제8조 (이용자의 의무)</h2>
+<p>이용자는 다음 행위를 해서는 안 됩니다.</p>
+<ul>
+  <li>비정상적인 프로그램, 조작, 오류 악용으로 점수나 기록을 부당하게 얻는 행위</li>
+  <li>게스트 ID나 게임 기록을 거래하거나 타인에게 양도하는 행위</li>
+  <li>게임을 분석, 복제, 변조, 역공학하는 행위</li>
+  <li>서버나 네트워크에 과도한 부하를 주거나 정상 운영을 방해하는 행위</li>
+  <li>운영자나 제3자의 권리를 침해하거나 법령에 어긋나는 행위</li>
+</ul>
+
+<h2>제9조 (이용 제한)</h2>
+<p>이용자가 제8조를 어기면 운영자는 경고, 부당하게 얻은 기록의 삭제 또는 조정, 이용 제한, 게스트 ID 삭제 등의 조치를 할 수 있습니다. 조치를 하기 전에 이유를 알리고 이용자의 의견을 들을 수 있도록 노력합니다. 이용자는 이메일로 이의를 제기할 수 있습니다.</p>
+
+<h2>제10조 (서비스의 종료)</h2>
+<p>운영자는 게임을 종료할 수 있으며, 종료 30일 전에 게임 또는 관련 페이지에서 알립니다. 종료 후 이용자의 게임 기록은 개인정보처리방침에 따라 삭제됩니다.</p>
+
+<h2>제11조 (지식재산권)</h2>
+<p>게임의 프로그램, 이미지, 캐릭터, 문구 등에 대한 권리는 운영자 또는 정당한 권리자에게 있습니다. 운영자는 이용자에게 게임을 개인적, 비상업적 목적으로 이용할 수 있는 권리만 허락하며, 이용자는 운영자의 허락 없이 이를 복제, 배포, 상업적으로 이용할 수 없습니다.</p>
+
+<h2>제12조 (책임의 제한)</h2>
+<ol>
+  <li>운영자는 천재지변, 외부 서비스 장애, 이용자의 기기·네트워크 문제 등 운영자가 통제할 수 없는 사유로 생긴 손해에 책임지지 않습니다.</li>
+  <li>무료로 제공되는 서비스에서 운영자의 고의 또는 중대한 과실이 없는 경우, 운영자는 서비스 이용으로 생긴 손해에 책임지지 않습니다.</li>
+  <li>이용자가 약관을 어겨 생긴 문제는 이용자에게 책임이 있습니다.</li>
+</ol>
+
+<h2>제13조 (개인정보 보호)</h2>
+<p>운영자는 이용자의 개인정보를 개인정보처리방침에 따라 처리합니다. 자세한 내용은 <a href="privacy.html">개인정보처리방침</a>에서 확인할 수 있습니다.</p>
+
+<h2>제14조 (준거법과 관할)</h2>
+<p>이 약관에는 대한민국 법을 적용하며, 이용자와 운영자 사이에 분쟁이 생기면 민사소송법에 따른 관할 법원에서 해결합니다.</p>
+
+<h2>제15조 (문의)</h2>
+<p>운영자: 김병훈<br>이메일: <a href="mailto:kimbh0437@gmail.com">kimbh0437@gmail.com</a></p>
+
+</main>
+<footer>Dot Field · 제작자 김병훈 · 문의 <a href="mailto:kimbh0437@gmail.com">kimbh0437@gmail.com</a><br>글꼴: Sam3KRFont © 2016-2022 Damheo Lee · <a href="fonts/license.txt" target="_blank" rel="noopener">MIT License</a> · 원본: <a href="https://github.com/hurss/fonts" target="_blank" rel="noopener">github.com/hurss/fonts</a></footer>
+</body>
+</html>
