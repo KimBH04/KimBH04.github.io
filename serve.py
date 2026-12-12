@@ -13,6 +13,8 @@ import argparse
 import http.server
 import json
 import shutil
+import threading
+import time
 from functools import partial
 from pathlib import Path
 
@@ -26,6 +28,53 @@ SITE = ["index.html", "icon-192.png", "games.json", "arts.json", "css", "js", "P
 def post_index() -> bytes:
     slugs = sorted(path.stem for path in (ROOT / "Posts").glob("*.md"))
     return json.dumps(slugs, ensure_ascii=False, indent=2).encode("utf-8")
+
+
+# 개발 서버 전용 자동 새로고침: 사이트 파일이 바뀌면 /__reload (SSE) 로 알리고, 페이지가 location.reload() 한다.
+RELOAD_PATH = "/__reload"
+RELOAD_SCRIPT = b"""<script>
+(() => {
+  let opened = false;
+  const es = new EventSource("/__reload");
+  es.onmessage = () => location.reload();
+  es.onopen = () => { if (opened) location.reload(); opened = true; };
+})();
+</script>
+"""
+changes = threading.Condition()
+version = 0
+
+
+def snapshot() -> tuple:
+    entries = []
+    for name in SITE:
+        src = ROOT / name
+        for path in [src, *src.rglob("*")] if src.is_dir() else [src]:
+            try:
+                st = path.stat()
+            except OSError:
+                continue
+            entries.append((str(path), st.st_mtime_ns, st.st_size))
+    return tuple(entries)
+
+
+def watch() -> None:
+    global version
+    last = snapshot()
+    while True:
+        time.sleep(0.5)
+        current = snapshot()
+        if current != last:
+            last = current
+            with changes:
+                version += 1
+                changes.notify_all()
+
+
+def inject_reload(body: bytes) -> bytes:
+    if b"</body>" in body:
+        return body.replace(b"</body>", RELOAD_SCRIPT + b"</body>", 1)
+    return body + RELOAD_SCRIPT
 
 
 def build() -> None:
@@ -57,15 +106,37 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self) -> None:
         path = self.path.split("?", 1)[0].split("#", 1)[0]
         top = path.lstrip("/").split("/", 1)[0]
-        if top and top != "posts.json" and top not in SITE:
+        if path == RELOAD_PATH:
+            self.stream_reload()
+        elif path in ("/", "/index.html"):
+            self.send_body(200, "text/html; charset=utf-8", inject_reload((ROOT / "index.html").read_bytes()))
+        elif top and top != "posts.json" and top not in SITE:
             # 배포되지 않는 파일(serve.py, .git 등)은 로컬에서도 내주지 않는다.
-            self.send_body(404, "text/html; charset=utf-8", (ROOT / "index.html").read_bytes())
+            self.send_body(404, "text/html; charset=utf-8", inject_reload((ROOT / "index.html").read_bytes()))
         elif path == "/posts.json":
             self.send_body(200, "application/json; charset=utf-8", post_index())
         elif not Path(self.translate_path(self.path)).exists():
-            self.send_body(404, "text/html; charset=utf-8", (ROOT / "index.html").read_bytes())
+            self.send_body(404, "text/html; charset=utf-8", inject_reload((ROOT / "index.html").read_bytes()))
         else:
             super().do_GET()
+
+    def stream_reload(self) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        try:
+            seen = version
+            self.wfile.write(b": connected\n\n")
+            self.wfile.flush()
+            while True:
+                with changes:
+                    changes.wait_for(lambda: version != seen, timeout=15)
+                    changed = version != seen
+                    seen = version
+                self.wfile.write(b"data: reload\n\n" if changed else b": ping\n\n")
+                self.wfile.flush()
+        except (OSError, ValueError):
+            pass
 
     def send_body(self, status: int, content_type: str, body: bytes) -> None:
         self.send_response(status)
@@ -85,8 +156,9 @@ def main() -> None:
         build()
         return
 
+    threading.Thread(target=watch, daemon=True).start()
     server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), partial(Handler, directory=str(ROOT)))
-    print(f"http://localhost:{args.port}  (Ctrl+C 로 종료)")
+    print(f"http://localhost:{args.port}  (파일 변경 시 자동 새로고침, Ctrl+C 로 종료)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
